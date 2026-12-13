@@ -5,6 +5,7 @@ var status: Label
 var selected := 0
 var rotation_angle := 0.0
 func _ready():
+	Engine.max_fps = 30
 	var camera := Camera3D.new()
 	add_child(camera)
 	camera.position = Vector3(0,1.3,3.5)
@@ -38,8 +39,12 @@ func _ready():
 	turn.max_value = 360
 	turn.custom_minimum_size = Vector2(220,40)
 	panel.add_child(turn)
-	turn.value_changed.connect(func(v): rotation_angle = deg_to_rad(v); if is_instance_valid(actor): actor.rotation.y = rotation_angle)
+	turn.value_changed.connect(_rotate_actor)
 	select_character(0)
+func _rotate_actor(v: float):
+	rotation_angle = deg_to_rad(v)
+	if is_instance_valid(actor):
+		actor.rotation.y = rotation_angle
 func select_character(index: int):
 	selected = index
 	if is_instance_valid(actor):
