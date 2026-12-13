@@ -1,0 +1,63 @@
+extends Node3D
+const NAMES = ["Wellington","Flávio","Tamires","Tainá","Katthleen","Flávio (2)","Maíra","Iago","Silvana","Beto","Mayara","Miguel","Noah"]
+var actor: Node3D
+var status: Label
+var selected := 0
+var rotation_angle := 0.0
+func _ready():
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.position = Vector3(0,1.3,3.5)
+	camera.look_at(Vector3(0,1,0))
+	camera.current = true
+	var light := DirectionalLight3D.new()
+	add_child(light)
+	light.rotation_degrees = Vector3(-35,-35,0)
+	light.shadow_enabled = true
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("#34334d")
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color.WHITE
+	env.environment.ambient_light_energy = 0.7
+	add_child(env)
+	var ui := CanvasLayer.new()
+	add_child(ui)
+	var panel := VBoxContainer.new()
+	ui.add_child(panel)
+	panel.position = Vector2(20,20)
+	var picker := OptionButton.new()
+	panel.add_child(picker)
+	for n in NAMES:
+		picker.add_item(n)
+	picker.item_selected.connect(select_character)
+	status = Label.new()
+	panel.add_child(status)
+	var turn := HSlider.new()
+	turn.max_value = 360
+	turn.custom_minimum_size = Vector2(220,40)
+	panel.add_child(turn)
+	turn.value_changed.connect(func(v): rotation_angle = deg_to_rad(v); if is_instance_valid(actor): actor.rotation.y = rotation_angle)
+	select_character(0)
+func select_character(index: int):
+	selected = index
+	if is_instance_valid(actor):
+		actor.queue_free()
+		actor = null
+	var female := index in [2,3,4,6,8,10]
+	var path := "res://models/female.glb" if female else "res://models/male.glb"
+	if not ResourceLoader.exists(path):
+		status.text = "Modelo 3D ainda não importado: " + path
+		return
+	var scene := load(path) as PackedScene
+	if scene == null:
+		status.text = "Arquivo de modelo inválido"
+		return
+	actor = scene.instantiate() as Node3D
+	if actor == null:
+		status.text = "Modelo precisa de raiz Node3D"
+		return
+	add_child(actor)
+	actor.rotation.y = rotation_angle
+	status.text = NAMES[index]
