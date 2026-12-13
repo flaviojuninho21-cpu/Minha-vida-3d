@@ -1,0 +1,11 @@
+config_version=5
+[application]
+config/name="Minha Vida 3D"
+run/main_scene="res://CharacterLab.tscn"
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
