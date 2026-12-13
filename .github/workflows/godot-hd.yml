@@ -1,0 +1,46 @@
+name: Compilar Minha Vida 3D HD
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: '4.4.1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar modelos obrigatorios
+        run: |
+          for model in godot/models/male.glb godot/models/female.glb; do
+            test -s "$model" || { echo "::error::Modelo ausente: $model"; exit 1; }
+          done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Instalar Godot e templates
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          curl -fL "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fL "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.zip
+          unzip -q /tmp/templates.zip -d /tmp/templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+      - name: Importar e verificar projeto
+        run: |
+          godot --headless --path godot --editor --import
+          godot --headless --path godot --script res://CharacterLab.gd --check-only
+      - name: Configurar Android
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.4.tres"
+      - name: Exportar APK
+        run: godot --headless --path godot --export-debug Android "$GITHUB_WORKSPACE/Minha-Vida-3D-HD.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Minha-Vida-3D-HD
+          path: Minha-Vida-3D-HD.apk
+          if-no-files-found: error
