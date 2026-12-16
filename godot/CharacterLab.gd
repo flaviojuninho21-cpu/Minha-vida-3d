@@ -4,6 +4,8 @@ var actor: Node3D
 var status: Label
 var selected := 0
 var rotation_angle := 0.0
+var character_name: LineEdit
+const SAVE_PATH = "user://character_profile.cfg"
 func _ready():
 	Engine.max_fps = 30
 	var camera := Camera3D.new()
@@ -40,13 +42,38 @@ func _ready():
 	turn.custom_minimum_size = Vector2(220,40)
 	panel.add_child(turn)
 	turn.value_changed.connect(_rotate_actor)
-	select_character(0)
+	character_name = LineEdit.new()
+	character_name.placeholder_text = "Nome personalizado"
+	character_name.max_length = 40
+	panel.add_child(character_name)
+	var save_button := Button.new()
+	save_button.text = "Salvar personagem"
+	panel.add_child(save_button)
+	save_button.pressed.connect(_save_profile)
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		selected = clampi(int(cfg.get_value("character", "index", 0)), 0, NAMES.size() - 1)
+		rotation_angle = deg_to_rad(float(cfg.get_value("character", "rotation", 0.0)))
+		picker.select(selected)
+		turn.set_value_no_signal(rad_to_deg(rotation_angle))
+		select_character(selected)
+		character_name.text = str(cfg.get_value("character", "name", NAMES[selected]))
+	else:
+		select_character(0)
+func _save_profile():
+	var cfg := ConfigFile.new()
+	cfg.set_value("character", "index", selected)
+	cfg.set_value("character", "name", character_name.text.strip_edges())
+	cfg.set_value("character", "rotation", rad_to_deg(rotation_angle))
+	var result := cfg.save(SAVE_PATH)
+	status.text = "Perfil salvo no dispositivo" if result == OK else "Erro ao salvar perfil"
 func _rotate_actor(v: float):
 	rotation_angle = deg_to_rad(v)
 	if is_instance_valid(actor):
 		actor.rotation.y = rotation_angle
 func select_character(index: int):
 	selected = index
+	character_name.text = NAMES[index]
 	if is_instance_valid(actor):
 		actor.queue_free()
 		actor = null
